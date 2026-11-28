@@ -1,0 +1,14 @@
+{
+  "name": "serikamoe-plugins",
+  "private": true,
+  "type": "module",
+  "description": "Official plugins for SerikaMoe, and the marketplace index that lists them.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node --test"
+  }
+}

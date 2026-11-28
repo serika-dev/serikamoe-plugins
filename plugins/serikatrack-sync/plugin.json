@@ -1,0 +1,26 @@
+{
+  "id": "serikatrack-sync",
+  "name": "track.serika.moe sync",
+  "version": "1.0.0",
+  "description": "Keeps your list on track.serika.moe up to date: finish an episode in SerikaMoe and your progress there moves along, and the show is marked completed after the last episode.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/serikatrack-sync",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    {
+      "name": "profiles",
+      "label": "Whose watching counts",
+      "type": "select",
+      "default": "main",
+      "options": [
+        { "value": "main", "label": "Only the account's main profile" },
+        { "value": "all", "label": "Every profile of the account" }
+      ],
+      "hint": "Profiles share the account's track.serika.moe list, so other household members' watching would show up on it."
+    },
+    { "name": "markCompleted", "label": "Mark shows completed", "type": "toggle", "default": true, "hint": "After the last episode, set the show to Completed with today's date." },
+    { "name": "apiUrl", "label": "API address", "type": "url", "default": "https://track.serika.moe/api/v1", "hint": "Leave as it is unless you run your own SerikaTrack." }
+  ]
+}

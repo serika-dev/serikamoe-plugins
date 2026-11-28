@@ -1,0 +1,33 @@
+{
+  "id": "discord-notifications",
+  "name": "Discord notifications",
+  "version": "1.0.0",
+  "description": "Posts to a Discord channel when a title is added, when new episodes are ready to watch, and (if you like) when an encode fails or someone joins.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/discord-notifications",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    {
+      "name": "webhookUrl",
+      "label": "Webhook URL",
+      "type": "password",
+      "required": true,
+      "placeholder": "https://discord.com/api/webhooks/…",
+      "hint": "In Discord: channel settings → Integrations → Webhooks → New webhook → Copy webhook URL."
+    },
+    {
+      "name": "siteUrl",
+      "label": "Your SerikaMoe address",
+      "type": "url",
+      "placeholder": "https://media.example.com",
+      "hint": "Optional. Messages link to the title on this address."
+    },
+    { "name": "botName", "label": "Name shown in Discord", "type": "text", "default": "SerikaMoe" },
+    { "name": "onTitle", "label": "New titles", "type": "toggle", "default": true },
+    { "name": "onEpisodes", "label": "New episodes ready to watch", "type": "toggle", "default": true, "hint": "Episodes of the same title that finish within a minute of each other go in one message." },
+    { "name": "onFailed", "label": "Encodes that fail", "type": "toggle", "default": false },
+    { "name": "onUsers", "label": "New accounts", "type": "toggle", "default": false }
+  ]
+}

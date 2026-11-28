@@ -1,0 +1,59 @@
+name: Test and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the plugins
+        run: npm test
+
+      - name: Check index.json is up to date
+        run: node scripts/build.mjs --check
+
+      - name: Build the zips
+        run: node scripts/build.mjs
+
+      - name: Build must not change index.json
+        run: git diff --exit-code index.json
+
+      - name: Publish new versions
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for dir in plugins/*/; do
+            id=$(node -p "require('./${dir}plugin.json').id")
+            version=$(node -p "require('./${dir}plugin.json').version")
+            name=$(node -p "require('./${dir}plugin.json').name")
+            tag="${id}-v${version}"
+            file="dist/${id}-${version}.zip"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$tag already released"
+              continue
+            fi
+            # The zip must be exactly the one index.json lists.
+            want=$(node -p "require('./index.json').plugins.find(p => p.id === '${id}').versions.find(v => v.version === '${version}').sha256")
+            have=$(sha256sum "$file" | cut -d' ' -f1)
+            if [ "$want" != "$have" ]; then
+              echo "::error::${file} does not match index.json ($have vs $want)"
+              exit 1
+            fi
+            notes=$(node -e "const v=require('./index.json').plugins.find(p=>p.id==='${id}').versions.find(v=>v.version==='${version}');process.stdout.write((v.changelog||'')+'\n\nSHA-256: '+v.sha256)")
+            gh release create "$tag" "$file" --title "${name} ${version}" --notes "$notes"
+          done

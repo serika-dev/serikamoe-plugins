@@ -1,0 +1,78 @@
+{
+  "name": "SerikaMoe plugins",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins",
+  "plugins": [
+    {
+      "id": "discord-notifications",
+      "name": "Discord notifications",
+      "description": "Posts to a Discord channel when a title is added, when new episodes are ready to watch, and (if you like) when an encode fails or someone joins.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/discord-notifications",
+      "license": "MIT",
+      "tags": [
+        "notifications",
+        "discord"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/discord-notifications-v1.0.0/discord-notifications-1.0.0.zip",
+          "sha256": "752dd002a8941b6236b850c94253be5421410fbb10ca895a81c756ed2c4a9c35",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-28",
+          "size": 11243
+        }
+      ]
+    },
+    {
+      "id": "serikatrack-sync",
+      "name": "track.serika.moe sync",
+      "description": "Keeps your list on track.serika.moe up to date: finish an episode in SerikaMoe and your progress there moves along, and the show is marked completed after the last episode.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/serikatrack-sync",
+      "license": "MIT",
+      "tags": [
+        "sync",
+        "tracking"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/serikatrack-sync-v1.0.0/serikatrack-sync-1.0.0.zip",
+          "sha256": "32bd5fd62261325a22dffe26f71a4ce32abc64bff778220fefb956b61b343832",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-28",
+          "size": 10762
+        }
+      ]
+    },
+    {
+      "id": "webhooks",
+      "name": "Webhooks",
+      "description": "Sends what happens in SerikaMoe (titles added, episodes ready, encodes failing, library scans, new accounts, finished episodes) to your own URLs as signed JSON, for home automation, n8n, Home Assistant or your own scripts.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/webhooks",
+      "license": "MIT",
+      "tags": [
+        "automation",
+        "notifications"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/webhooks-v1.0.0/webhooks-1.0.0.zip",
+          "sha256": "6c00ef0996b89b0059afd59ba79747580cca77110252329c736acc1f0a481fed",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-28",
+          "size": 9766
+        }
+      ]
+    }
+  ]
+}

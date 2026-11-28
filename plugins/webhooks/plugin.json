@@ -1,0 +1,33 @@
+{
+  "id": "webhooks",
+  "name": "Webhooks",
+  "version": "1.0.0",
+  "description": "Sends what happens in SerikaMoe (titles added, episodes ready, encodes failing, library scans, new accounts, finished episodes) to your own URLs as signed JSON, for home automation, n8n, Home Assistant or your own scripts.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/webhooks",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    {
+      "name": "urls",
+      "label": "Webhook URLs",
+      "type": "textarea",
+      "placeholder": "https://automation.example.com/hooks/serikamoe",
+      "hint": "One per line. Each event is POSTed to every URL."
+    },
+    {
+      "name": "secret",
+      "label": "Signing secret",
+      "type": "password",
+      "hint": "Optional. Requests then carry X-SerikaMoe-Signature: sha256=<HMAC of the body with this secret>."
+    },
+    {
+      "name": "events",
+      "label": "Events",
+      "type": "textarea",
+      "default": "title.added\ntitle.deleted\nmedia.ready\nmedia.failed\nlibrary.scanned\nuser.created",
+      "hint": "One per line. Also available: media.queued, playback.completed (an episode finished by a viewer)."
+    }
+  ]
+}
