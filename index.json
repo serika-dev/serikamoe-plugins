@@ -173,6 +173,16 @@
       ],
       "versions": [
         {
+          "version": "1.1.2",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/torrents-v1.1.2/torrents-1.1.2.zip",
+          "sha256": "996a6569704455a4b9c1a08b1f60bf42d4039d5ab4a8b079b5bfc24b363d3786",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "- Tidier wording when Check now reports a download that couldn't start.",
+          "publishedAt": "2026-11-29",
+          "size": 93496
+        },
+        {
           "version": "1.1.1",
           "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/torrents-v1.1.1/torrents-1.1.1.zip",
           "sha256": "a33d9748eec608373b6dc059238da902fac242cd759e3699204a05447be7c7fc",

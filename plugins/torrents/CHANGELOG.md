@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- Tidier wording when Check now reports a download that couldn't start.
+
 ## 1.1.1
 
 - **Check now** says when a release couldn't be downloaded, and why, instead of

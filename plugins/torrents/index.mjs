@@ -1,4 +1,4 @@
-// Private Tracker Downloads 1.1.1 for SerikaMoe. Built from https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/torrents/src
+// Private Tracker Downloads 1.1.2 for SerikaMoe. Built from https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/torrents/src
 
 // plugins/torrents/src/engine.ts
 import { createHash as createHash2, randomUUID } from "node:crypto";
@@ -1445,7 +1445,7 @@ function registerSubscriptionsPage(api, engine2, subs) {
         const failed = rows.filter((r) => r.tone === "error");
         await focus({ id: sub.id, kind: "history", name: sub.name, at: (/* @__PURE__ */ new Date()).toISOString() });
         if (failed.length) {
-          const first = failed[0].result.replace(/^Failed: /, "");
+          const first = failed[0].result.replace(/^Failed: /, "").replace(/[.\s]+$/, "");
           return {
             message: `${started ? `Started ${started}, but ` : ""}${failed.length} couldn\u2019t be downloaded: ${first}${failed.length > 1 ? " (see the history)" : ""}. They\u2019re tried again on the next check.`,
             tone: started ? "warn" : "error"
