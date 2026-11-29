@@ -21,6 +21,7 @@ click. Downloads are checked against the SHA-256 in the index before they're ins
 | --- | --- |
 | [Discord notifications](plugins/discord-notifications) | Posts to a Discord channel when a title is added, when new episodes are ready (batched per title), and optionally when an encode fails or someone joins. Test message and a log of what was sent under **Admin → Discord**. |
 | [track.serika.moe sync](plugins/serikatrack-sync) | Each admin links their [track.serika.moe](https://track.serika.moe) account with a write-scope API key. Finish an episode and the list entry's progress moves along (never back), and the show is marked completed after its last episode. Second cours map to the right entry. |
+| [Torrent downloads](plugins/torrents) | Downloads magnet links and `.torrent` files with [aria2](https://aria2.github.io/), using your own trackers, with a live progress table under **Admin → Downloads**. Pick a title and finished episodes are matched and encoded. It ships no sources or search: only what you give it is downloaded, and you're responsible for having the right to it. Needs `aria2c` on the server. |
 | [Webhooks](plugins/webhooks) | Sends SerikaMoe's events (titles, episodes ready or failing, library scans, new accounts, finished episodes) to your own URLs as JSON, signed with HMAC-SHA256, with retries and a delivery log. For Home Assistant, n8n or your own scripts. |
 
 > [!WARNING]
@@ -49,14 +50,17 @@ index for any folder of plugins.
 ## Development
 
 ```bash
+npm ci
 npm test            # loads every plugin against a fake SerikaMoe API
-npm run build       # dist/<id>-<version>.zip + index.json
-npm run check       # fails if index.json is out of date (CI runs this)
+npm run build       # bundles TypeScript plugins, then dist/<id>-<version>.zip + index.json
+npm run check       # fails if a bundle or index.json is out of date (CI runs this)
 ```
 
 Each plugin is a folder in `plugins/` with a `plugin.json`, an `index.mjs` (plain ES
-module, no build step, no dependencies), a `CHANGELOG.md` with a `## <version>` section per
-release, and a `meta.json` with its marketplace tags and license. See
+module, no dependencies), a `CHANGELOG.md` with a `## <version>` section per release, and a
+`meta.json` with its marketplace tags and license. A plugin can instead be written in
+TypeScript under `src/` (like [torrents](plugins/torrents)): `npm run bundle` turns
+`src/index.ts` into the committed `index.mjs`, and only that goes into the zip. See
 [Writing SerikaMoe plugins](https://github.com/serika-dev/SerikaMoe/blob/main/docs/plugins.md).
 
 ### Trying the marketplace locally
@@ -84,4 +88,5 @@ the build refuses until the version is raised.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except [Torrent downloads](plugins/torrents), which is under the
+[Serika Self-Hostable License 1.0](plugins/torrents/LICENSE) like SerikaMoe.

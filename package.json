@@ -7,8 +7,16 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs --check",
-    "test": "node --test"
+    "bundle": "node scripts/bundle.mjs",
+    "build": "node scripts/bundle.mjs && node scripts/build.mjs",
+    "check": "node scripts/bundle.mjs --check && node scripts/build.mjs --check",
+    "test": "node --test \"test/*.test.mjs\" && vitest run --dir plugins/torrents",
+    "typecheck": "tsc -p plugins/torrents"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
   }
 }

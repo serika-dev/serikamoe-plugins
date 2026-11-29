@@ -1,0 +1,159 @@
+Serika Self-Hostable License, version 1.0
+
+Copyright (c) 2026 Serika.dev - All Rights Reserved
+
+TERMS AND CONDITIONS
+
+This License is based on the SerikaCord Source Available License but is written
+for software that is meant to be self-hosted. It lets You run, change and share
+the Software for Yourself, Your household, Your friends, Your community and
+Your own organisation, including inside a business, as long as You do not sell
+the Software itself or offer it to the public as a competing service.
+
+1. DEFINITIONS
+
+"Software" refers to SerikaMoe (the self-hostable edition of serika.moe) and all
+associated source code, documentation, configuration files, container images
+and related materials in this repository.
+
+"You" refers to any individual or entity that accesses, views, or uses the
+Software.
+
+"Derivative Work" means any work that is based on or derived from the Software.
+
+"Instance" means a running deployment of the Software or of a Derivative Work.
+
+"Self-Hosted Instance" means an Instance that You run on hardware or cloud
+resources You control, for Yourself and for people You choose to give accounts
+to, such as family, friends, a club or community, or the members, employees and
+guests of Your own organisation.
+
+"Hosting Service" means offering Instances, or access to an Instance, to third
+parties who do not belong to Your own household, community or organisation, as
+a product or service, whether paid or free, including "managed" or "one-click"
+hosting of the Software.
+
+"Competing Service" means a public streaming, video-on-demand or media service
+that is open to sign-up by anyone on the internet and that is built on the
+Software or a Derivative Work. A Self-Hosted Instance is not a Competing
+Service.
+
+2. GRANT OF RIGHTS
+
+Subject to the terms and conditions of this License, the copyright holders grant
+You a worldwide, non-exclusive, non-transferable, royalty-free license to:
+
+a) View, study and modify the source code.
+
+b) Install, run and self-host any number of Self-Hosted Instances of the
+   Software, with or without Your own modifications, for any purpose that is
+   not restricted in Section 3, including inside a business, school,
+   non-profit or other organisation.
+
+c) Let the people You give accounts to use Your Self-Hosted Instance, and ask
+   them to contribute to its running costs, such as hardware, storage,
+   electricity and bandwidth.
+
+d) Share the Software and Your modifications, in source form, and container
+   images built from them, provided that You include this License and all
+   copyright notices, and that the recipients receive them under this same
+   License.
+
+e) Write and share plugins, themes, scripts, integrations and other tools that
+   work with the Software under any license You choose, as long as they do not
+   contain substantial portions of the Software itself.
+
+f) Submit contributions (pull requests, bug reports, translations, documentation
+   improvements) to the official repository.
+
+3. RESTRICTIONS
+
+You may NOT, without explicit prior written permission from the copyright
+holders:
+
+a) Sell, lease, sublicense or charge a licence fee for the Software, a
+   Derivative Work, or copies of either.
+
+b) Operate a Hosting Service. For hosting partnerships, contact
+   partners@serika.dev.
+
+c) Operate a Competing Service, or use the Software to build a public
+   streaming service that is open to sign-up by anyone on the internet.
+
+d) Remove, alter, or obscure any copyright notices, license terms, the version
+   footer or attribution notices in the Software.
+
+e) Claim ownership of the Software or represent that You created the Software.
+
+f) Use the names, trademarks, logos, or branding of Serika.dev, serika.moe,
+   SerikaMoe or any associated entities, except to say truthfully that Your
+   Instance is "powered by SerikaMoe", or present an Instance as official,
+   endorsed by, or operated by Serika.dev.
+
+g) Connect an Instance to Serika.dev's own services (such as serika.moe, Serika
+   Accounts or Serika's CDN) except through their public interfaces, such as
+   the catalog link built into the Software, and in line with their terms.
+
+h) Use the Software to distribute content You do not have the right to
+   distribute. The Software ships without any content.
+
+4. CONTRIBUTIONS
+
+By submitting any contribution to the Software, You:
+
+a) Grant the copyright holders a perpetual, worldwide, non-exclusive,
+   royalty-free, irrevocable license to use, reproduce, modify, display,
+   perform, sublicense, and distribute Your contribution.
+
+b) Represent that You have the legal right to grant such license.
+
+c) Understand that Your contribution may be incorporated into the Software at
+   the sole discretion of the copyright holders.
+
+5. RESPONSIBILITY FOR YOUR INSTANCE
+
+If You run an Instance, You alone are responsible for it, including its
+security, the media stored on it, the data of the people who use it, and
+compliance with the laws that apply to You, such as copyright, data protection
+and content moderation laws. The copyright holders do not operate, monitor or
+support Your Instance. Linking an Instance to serika.moe shares only catalog
+metadata with serika.moe and does not make Serika.dev responsible for it.
+
+6. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+7. LIMITATION OF LIABILITY
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE, INCLUDING ANY INSTANCE YOU RUN.
+
+8. TERMINATION
+
+This License automatically terminates if You violate any of its terms. If You
+stop the violation within 30 days of becoming aware of it, Your rights are
+reinstated, unless the copyright holders have told You in writing that they are
+not. Upon a termination that is not cured, You must stop running any Instance
+and stop distributing the Software.
+
+9. GOVERNING LAW
+
+This License shall be governed by and construed in accordance with the laws of
+the Netherlands, without regard to conflict of law principles.
+
+10. CONTACT
+
+Hosting partnerships and commercial redistribution: partners@serika.dev
+Other permissions beyond this License, or questions about it: legal@serika.dev
+
+---
+
+By accessing, viewing, downloading, or using the Software in any way, You
+acknowledge that You have read, understood, and agree to be bound by the terms
+and conditions of this License.
+
+Last Updated: November 2026

@@ -1,0 +1,42 @@
+{
+  "id": "torrents",
+  "name": "Torrent downloads",
+  "version": "1.0.0",
+  "description": "Download torrents and magnet links with aria2, with your own trackers, and hand finished episodes to the encoder.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/torrents",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    {
+      "name": "downloadFolder",
+      "label": "Download folder",
+      "type": "text",
+      "default": "Downloads",
+      "hint": "Inside your media folder unless you give an absolute path. Each download gets its own sub-folder."
+    },
+    {
+      "name": "trackers",
+      "label": "Trackers",
+      "type": "textarea",
+      "placeholder": "udp://tracker.example.org:1337/announce",
+      "hint": "One tracker URL per line (udp://, http:// or https://). Added to every download, on top of the torrent's own trackers.",
+      "default": "udp://tracker.opentrackr.org:1337/announce\nudp://open.tracker.cl:1337/announce\nudp://tracker.torrent.eu.org:451/announce\nudp://open.stealth.si:80/announce\nudp://explodie.org:6969/announce"
+    },
+    {
+      "name": "trackerListUrl",
+      "label": "Public tracker list URL",
+      "type": "url",
+      "placeholder": "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt",
+      "hint": "Optional. A text file of tracker URLs, refreshed every 6 hours and added too."
+    },
+    { "name": "autoImport", "label": "Import finished downloads", "type": "toggle", "default": true, "hint": "When a download chosen for a title finishes, match its files to episodes and start encoding." },
+    { "name": "maxActive", "label": "Downloads at once", "type": "number", "default": 3 },
+    { "name": "maxDownloadKiB", "label": "Download limit (KiB/s)", "type": "number", "default": 0, "hint": "0 means unlimited." },
+    { "name": "maxUploadKiB", "label": "Upload limit (KiB/s)", "type": "number", "default": 0, "hint": "0 means unlimited." },
+    { "name": "seedMinutes", "label": "Seed after finishing (minutes)", "type": "number", "default": 0, "hint": "Keep sharing a finished download for this long. 0 stops right away." },
+    { "name": "listenPort", "label": "Listen port", "type": "number", "default": 51413, "hint": "Forward this port (TCP and UDP) on your router for more peers. Takes effect after restarting the plugin." },
+    { "name": "aria2Path", "label": "aria2c program", "type": "text", "default": "aria2c", "hint": "Path to aria2c if it isn't on PATH." }
+  ]
+}

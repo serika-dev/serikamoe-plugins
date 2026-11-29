@@ -27,7 +27,8 @@ const local = args.find((a) => a.startsWith('--local='))?.slice(8).replace(/\/+$
 
 const SEMVER = /^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$/;
 const ID = /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/;
-const EXCLUDE = new Set(['meta.json', 'node_modules', 'test', 'tests']);
+// TypeScript plugins ship only their bundle (scripts/bundle.mjs), not their source.
+const EXCLUDE = new Set(['meta.json', 'node_modules', 'test', 'tests', 'src', 'tsconfig.json']);
 
 /** Files of a plugin folder, as [archive path, bytes], sorted. */
 function files(dir, prefix = '') {

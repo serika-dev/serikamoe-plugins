@@ -19,11 +19,17 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install dev tools
+        run: npm ci
+
       - name: Test the plugins
         run: npm test
 
-      - name: Check index.json is up to date
-        run: node scripts/build.mjs --check
+      - name: Typecheck TypeScript plugins
+        run: npm run typecheck
+
+      - name: Check bundles and index.json are up to date
+        run: npm run check
 
       - name: Build the zips
         run: node scripts/build.mjs

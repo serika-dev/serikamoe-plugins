@@ -51,6 +51,31 @@
       ]
     },
     {
+      "id": "torrents",
+      "name": "Torrent downloads",
+      "description": "Download torrents and magnet links with aria2, with your own trackers, and hand finished episodes to the encoder.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/torrents",
+      "license": "Serika Self-Hostable License 1.0",
+      "tags": [
+        "downloads",
+        "torrents",
+        "automation"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/torrents-v1.0.0/torrents-1.0.0.zip",
+          "sha256": "b32a6e3a3220b2cce4da9b888bc9326a4900eaec9d57feb3682a31ce3dabeae6",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "- Download magnet links, `.torrent` files and `.torrent` URLs with aria2, from Admin →\n  Plugins → Downloads, with a live table of progress, speed, peers and time left.\n- Your own trackers (one per line) are added to every download, optionally with a public\n  tracker list that's refreshed every 6 hours.\n- Pick a title when adding a download: when it finishes, its files are matched to that\n  title's episodes and encoded.\n- Downloads resume after a restart. Download and upload limits, downloads at once, seeding\n  time and listen port are settings.",
+          "publishedAt": "2026-11-29",
+          "size": 48542
+        }
+      ]
+    },
+    {
       "id": "webhooks",
       "name": "Webhooks",
       "description": "Sends what happens in SerikaMoe (titles added, episodes ready, encodes failing, library scans, new accounts, finished episodes) to your own URLs as signed JSON, for home automation, n8n, Home Assistant or your own scripts.",
