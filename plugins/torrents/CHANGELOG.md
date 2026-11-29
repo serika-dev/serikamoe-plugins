@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- **Check now** says when a release couldn't be downloaded, and why, instead of
+  "Nothing new to download".
+- An error that repeats on every check (the tracker is down, aria2 isn't installed) is
+  written to a subscription's history once, not every time.
+
 ## 1.1.0
 
 - Now **Private Tracker Downloads**: made for your own private or local tracker, seedbox

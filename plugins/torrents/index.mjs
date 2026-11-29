@@ -1,4 +1,4 @@
-// Private Tracker Downloads 1.1.0 for SerikaMoe. Built from https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/torrents/src
+// Private Tracker Downloads 1.1.1 for SerikaMoe. Built from https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/torrents/src
 
 // plugins/torrents/src/engine.ts
 import { createHash as createHash2, randomUUID } from "node:crypto";
@@ -951,7 +951,10 @@ var Subscriptions = class {
   }
   async log(id, entries) {
     if (!entries.length) return;
-    const all = [...entries.reverse(), ...await this.history(id)].slice(0, 100);
+    const prev = await this.history(id);
+    const fresh = entries.filter((e) => !(e.outcome === "error" && prev.slice(0, 20).some((p) => p.outcome === "error" && p.title === e.title && p.detail === e.detail)));
+    if (!fresh.length) return;
+    const all = [...fresh.reverse(), ...prev].slice(0, 100);
     await this.api.storage.set(`subhist:${id}`, all);
   }
   /** Validates and stores a subscription (new when `id` is empty). Returns it. */
@@ -1439,7 +1442,15 @@ function registerSubscriptionsPage(api, engine2, subs) {
         const sub = await requireSub(rowId);
         const rows = await subs.check(sub);
         const started = rows.filter((r) => r.result === "Downloading").length;
+        const failed = rows.filter((r) => r.tone === "error");
         await focus({ id: sub.id, kind: "history", name: sub.name, at: (/* @__PURE__ */ new Date()).toISOString() });
+        if (failed.length) {
+          const first = failed[0].result.replace(/^Failed: /, "");
+          return {
+            message: `${started ? `Started ${started}, but ` : ""}${failed.length} couldn\u2019t be downloaded: ${first}${failed.length > 1 ? " (see the history)" : ""}. They\u2019re tried again on the next check.`,
+            tone: started ? "warn" : "error"
+          };
+        }
         return { message: started ? `Started ${started} download${started === 1 ? "" : "s"}` : "Nothing new to download", tone: started ? "ok" : "info" };
       },
       async test({ rowId }) {

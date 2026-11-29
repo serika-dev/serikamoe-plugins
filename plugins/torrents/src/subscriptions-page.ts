@@ -285,7 +285,15 @@ export function registerSubscriptionsPage(api: PluginApi, engine: Engine, subs: 
         const sub = await requireSub(rowId);
         const rows = await subs.check(sub);
         const started = rows.filter((r) => r.result === 'Downloading').length;
+        const failed = rows.filter((r) => r.tone === 'error');
         await focus({ id: sub.id, kind: 'history', name: sub.name, at: new Date().toISOString() });
+        if (failed.length) {
+          const first = failed[0].result.replace(/^Failed: /, '');
+          return {
+            message: `${started ? `Started ${started}, but ` : ''}${failed.length} couldn’t be downloaded: ${first}${failed.length > 1 ? ' (see the history)' : ''}. They’re tried again on the next check.`,
+            tone: started ? 'warn' : 'error',
+          };
+        }
         return { message: started ? `Started ${started} download${started === 1 ? '' : 's'}` : 'Nothing new to download', tone: started ? 'ok' : 'info' };
       },
       async test({ rowId }) {

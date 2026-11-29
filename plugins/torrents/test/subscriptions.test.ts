@@ -258,6 +258,9 @@ describe('subscriptions', () => {
     await expect(subs.check((await subs.get(sub.id))!)).rejects.toThrow(/403 \(check the passkey/);
     expect((await subs.get(sub.id))?.lastError).toMatch(/403/);
     expect((await subs.history(sub.id))[0]).toMatchObject({ outcome: 'error', title: 'Checking the feed' });
+    // The same error on the next check isn't logged again.
+    await expect(subs.check((await subs.get(sub.id))!)).rejects.toThrow(/403/);
+    expect((await subs.history(sub.id)).filter((h) => h.outcome === 'error')).toHaveLength(1);
   });
 
   it('refuses .torrent links on hosts that aren’t allowed', async () => {

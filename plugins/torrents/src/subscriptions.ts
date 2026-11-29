@@ -155,7 +155,11 @@ export class Subscriptions {
 
   private async log(id: string, entries: HistoryEntry[]) {
     if (!entries.length) return;
-    const all = [...entries.reverse(), ...(await this.history(id))].slice(0, 100);
+    const prev = await this.history(id);
+    // An error that repeats on every check (tracker down, aria2 missing) is logged once.
+    const fresh = entries.filter((e) => !(e.outcome === 'error' && prev.slice(0, 20).some((p) => p.outcome === 'error' && p.title === e.title && p.detail === e.detail)));
+    if (!fresh.length) return;
+    const all = [...fresh.reverse(), ...prev].slice(0, 100);
     await this.api.storage.set(`subhist:${id}`, all);
   }
 
