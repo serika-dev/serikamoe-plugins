@@ -1,14 +1,26 @@
 {
   "id": "serikatrack-sync",
-  "name": "track.serika.moe sync",
-  "version": "1.0.0",
-  "description": "Keeps your list on track.serika.moe up to date: finish an episode in SerikaMoe and your progress there moves along, and the show is marked completed after the last episode.",
+  "name": "SerikaTrack Sync",
+  "version": "1.1.0",
+  "description": "Keeps your list on track.serika.moe up to date: finish an episode in SerikaMoe and your progress there moves along, and the show is marked completed after the last episode. Uses the instance's SerikaTrack key when it has one.",
   "author": "Serika.dev",
   "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/serikatrack-sync",
   "main": "index.mjs",
   "minSerikaMoe": "1.0.141",
   "apiVersion": 1,
+  "permissions": ["serikatrack"],
   "settings": [
+    {
+      "name": "instanceKeyFor",
+      "label": "Who the instance's key syncs",
+      "type": "select",
+      "default": "owner",
+      "options": [
+        { "value": "owner", "label": "Only the owner" },
+        { "value": "everyone", "label": "Every account that hasn't linked its own key" }
+      ],
+      "hint": "The key from Admin → Settings → Metadata belongs to one track.serika.moe account, so by default only the owner's watching goes to it."
+    },
     {
       "name": "profiles",
       "label": "Whose watching counts",

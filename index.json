@@ -28,8 +28,8 @@
     },
     {
       "id": "serikatrack-sync",
-      "name": "track.serika.moe sync",
-      "description": "Keeps your list on track.serika.moe up to date: finish an episode in SerikaMoe and your progress there moves along, and the show is marked completed after the last episode.",
+      "name": "SerikaTrack Sync",
+      "description": "Keeps your list on track.serika.moe up to date: finish an episode in SerikaMoe and your progress there moves along, and the show is marked completed after the last episode. Uses the instance's SerikaTrack key when it has one.",
       "author": "Serika.dev",
       "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/serikatrack-sync",
       "license": "MIT",
@@ -38,6 +38,16 @@
         "tracking"
       ],
       "versions": [
+        {
+          "version": "1.1.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/serikatrack-sync-v1.1.0/serikatrack-sync-1.1.0.zip",
+          "sha256": "93788d9a8690463eb742bcdf83fa7286ffd5468555b9de16888038cfc2db3610",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "- Renamed to SerikaTrack Sync, and so is its admin page.\n- Uses the SerikaTrack key your instance already has (Admin → Settings → Metadata) when it\n  can write, so there's no key to enter. By default it syncs the owner's watching; set\n  *Who the instance's key syncs* to include everyone.\n- Asks for a key only when the instance has none, or only a read-only one, and says which.\n- Admins can still link their own key with **Use my own key instead**; keys linked with\n  1.0.0 keep working.\n- Refuses read-only keys when linking, instead of failing at the first sync.",
+          "publishedAt": "2026-11-29",
+          "size": 16935
+        },
         {
           "version": "1.0.0",
           "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/serikatrack-sync-v1.0.0/serikatrack-sync-1.0.0.zip",

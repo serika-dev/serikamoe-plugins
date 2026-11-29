@@ -1,17 +1,21 @@
-// track.serika.moe sync for SerikaMoe. https://github.com/serika-dev/serikamoe-plugins
+// SerikaTrack Sync for SerikaMoe. https://github.com/serika-dev/serikamoe-plugins
 //
-// Each admin links their own track.serika.moe account on the plugin's page with an API key
-// that has the write scope. When they finish an episode, the matching list entry's progress
-// is raised (never lowered).
+// When someone finishes an episode, the matching entry on their track.serika.moe list moves
+// along (never back). It uses the track.serika.moe key the owner already set up for this
+// instance (Admin → Settings → Metadata) when that key can write, so nobody has to paste it
+// again. Admins can link their own key instead, and must when the instance has no key or a
+// read-only one.
 
 const MAX_LOG = 50;
 const KEY = /^st_[A-Za-z0-9_-]{10,200}$/;
+const CHECK_MS = 2 * 60_000;
 const today = () => new Date().toISOString().slice(0, 10);
 
 class TrackError extends Error {}
 
 export function activate(api) {
   const recent = new Map(); // `${userId}:${episodeId}` → time, so repeated "completed" pings sync once
+  let checked = null; // { key, at, status } for the instance key
 
   const base = () => {
     const raw = String(api.settings.get().apiUrl || 'https://track.serika.moe/api/v1').trim().replace(/\/+$/, '');
@@ -22,7 +26,7 @@ export function activate(api) {
   async function call(key, method, path, body) {
     const res = await fetch(`${base()}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': 'SerikaMoe-SerikaTrackSync/1.0', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': 'SerikaMoe-SerikaTrackSync/1.1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(15_000),
     });
@@ -33,6 +37,47 @@ export function activate(api) {
     if (res.status === 429) throw new TrackError('track.serika.moe is rate-limiting this key; try again later');
     if (!res.ok) throw new TrackError(data?.error?.message || `track.serika.moe answered ${res.status}`);
     return data;
+  }
+
+  /** The instance's own key (needs the "serikatrack" permission; older SerikaMoe has no api.serikaTrack), or null. */
+  function instanceKey() {
+    try {
+      return api.serikaTrack?.key?.() || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Whether the instance key can be used:
+   *   { state: 'none' } | { state: 'ok' | 'readonly', username, ownerId } | { state: 'error', message }
+   */
+  async function instance(fresh = false) {
+    const key = instanceKey();
+    if (!key) return { state: 'none' };
+    if (!fresh && checked && checked.key === key && Date.now() - checked.at < CHECK_MS) return checked.status;
+    let status;
+    try {
+      const me = await call(key, 'GET', '/me');
+      const username = me?.username ?? me?.user?.username ?? null;
+      const scopes = Array.isArray(me?.scopes) ? me.scopes : [];
+      const ownerId = await api.serikaTrack.ownerUserId().catch(() => null);
+      status = { state: scopes.includes('write') ? 'ok' : 'readonly', username, ownerId };
+    } catch (e) {
+      status = { state: 'error', message: e.message };
+    }
+    checked = { key, at: Date.now(), status };
+    return status;
+  }
+
+  /** The key a user's watching syncs with: their own linked key, else the instance key if it's theirs to use. */
+  async function keyFor(userId) {
+    const link = await api.storage.get(`link:${userId}`);
+    if (link?.key) return link.key;
+    const inst = await instance();
+    if (inst.state !== 'ok') return null;
+    if (api.settings.get().instanceKeyFor === 'everyone' || userId === inst.ownerId) return instanceKey();
+    return null;
   }
 
   async function log(entry) {
@@ -53,15 +98,15 @@ export function activate(api) {
     return m;
   }
 
-  async function sync(link, episodeId) {
+  async function sync(key, episodeId) {
     const ep = await api.library.getEpisode(episodeId);
     if (!ep) return;
     const title = await api.library.getTitle(ep.titleId);
     const label = `${title?.title ?? 'Unknown'} ${ep.season > 1 ? `S${ep.season} ` : ''}E${ep.number}`;
     if (!ep.external) return log({ text: label, result: 'Not linked to AniList or MAL', tone: 'warn' });
-    const m = await media(link.key, ep.external);
+    const m = await media(key, ep.external);
     if (!m) return log({ text: label, result: 'Not on track.serika.moe', tone: 'warn' });
-    const entry = await call(link.key, 'GET', `/me/list/${m.id}`);
+    const entry = await call(key, 'GET', `/me/list/${m.id}`);
     const progress = ep.external.episode;
     if (entry && (entry.status === 'completed' || (entry.progress ?? 0) >= progress)) {
       return log({ text: label, result: `Already at episode ${entry.progress ?? 0}`, tone: 'info' });
@@ -70,22 +115,22 @@ export function activate(api) {
     const body = { progress, status: done ? 'completed' : entry?.status === 'rewatching' ? 'rewatching' : 'watching' };
     if (!entry?.started_at) body.started_at = today();
     if (done) body.completed_at = today();
-    await call(link.key, 'PUT', `/me/list/${m.id}`, body);
+    await call(key, 'PUT', `/me/list/${m.id}`, body);
     await log({ text: label, result: done ? `${m.title}: completed` : `${m.title}: episode ${progress}`, tone: 'ok' });
   }
 
   api.on('playback.progress', async ({ userId, profileId, episodeId, completed }) => {
     if (!completed) return;
     if (api.settings.get().profiles !== 'all' && profileId !== userId) return;
-    const link = await api.storage.get(`link:${userId}`);
-    if (!link?.key) return;
     const id = `${userId}:${episodeId}`;
     const last = recent.get(id);
     if (last && Date.now() - last < 6 * 3_600_000) return;
+    const key = await keyFor(userId);
+    if (!key) return;
     recent.set(id, Date.now());
     if (recent.size > 2000) recent.delete(recent.keys().next().value);
     try {
-      await sync(link, episodeId);
+      await sync(key, episodeId);
     } catch (e) {
       recent.delete(id); // try again next time
       api.log(`Sync failed: ${e.message}`);
@@ -93,30 +138,62 @@ export function activate(api) {
     }
   });
 
+  const keyForm = (title, description) => ({
+    type: 'form',
+    id: 'link',
+    title,
+    description,
+    fields: [{ name: 'key', label: 'API key', type: 'password', placeholder: 'st_…', required: true, hint: 'Stored in this SerikaMoe’s database. Only you can unlink it here; delete the key on track.serika.moe to revoke it anywhere.' }],
+    submitLabel: 'Link',
+    action: 'link',
+  });
+  const HOW = 'On track.serika.moe go to Settings → API keys and create a key with the write scope.';
+
   api.registerAdminPage({
     id: 'sync',
-    title: 'track.serika.moe',
+    title: 'SerikaTrack Sync',
     icon: 'activity',
-    description: 'Link your track.serika.moe account, and see what was synced.',
+    description: 'Keeps track.serika.moe lists up to date as you watch, and shows what was synced.',
     async render(ctx) {
       const link = await api.storage.get(`link:${ctx.user.id}`);
       const entries = (await api.storage.get('log')) ?? [];
       const links = await api.storage.list('link:');
+      const inst = await instance(true);
+      const who = inst.username ? ` (@${inst.username})` : '';
+      const forMe = inst.state === 'ok' && (api.settings.get().instanceKeyFor === 'everyone' || ctx.user.id === inst.ownerId);
+      const top = [];
+
+      if (link) {
+        top.push({ type: 'notice', tone: 'ok', text: `Your watching syncs with your own key, linked to @${link.username} on track.serika.moe.` });
+        top.push({ type: 'actions', buttons: [{ action: 'unlink', label: inst.state === 'ok' ? 'Unlink my key' : 'Unlink my account', tone: 'danger', confirm: 'Stop using your own key?' }] });
+      } else if (forMe) {
+        top.push({ type: 'notice', tone: 'ok', text: `Using this instance’s SerikaTrack key${who}. Episodes you finish move that list along; there’s no key to enter.` });
+        top.push(keyForm('Use my own key instead', `Only if you want your watching on a different track.serika.moe account. ${HOW}`));
+      } else if (inst.state === 'ok') {
+        top.push({ type: 'notice', tone: 'info', text: `This instance’s SerikaTrack key${who} only syncs the owner’s watching. Link your own key to sync yours.` });
+        top.push(keyForm('Link your account', HOW));
+      } else if (inst.state === 'readonly') {
+        top.push({ type: 'notice', tone: 'warn', text: `This instance’s SerikaTrack key${who} can only read, so it can’t update a list. Make a key with the write scope on track.serika.moe and put it in Admin → Settings → Metadata, or link one below just for you.` });
+        top.push(keyForm('Link your account', HOW));
+      } else if (inst.state === 'error') {
+        top.push({ type: 'notice', tone: 'warn', text: `This instance’s SerikaTrack key couldn’t be used: ${inst.message}. Fix it in Admin → Settings → Metadata, or link your own key below.` });
+        top.push(keyForm('Link your account', HOW));
+      } else {
+        top.push({ type: 'notice', tone: 'info', text: `No SerikaTrack key is set up for this instance yet. Add one in Admin → Settings → Metadata to sync for the owner without entering it here, or link your own key below. ${HOW}` });
+        top.push(keyForm('Link your account', ''));
+      }
+
+      const instanceLabel = { ok: 'In use', readonly: 'Read only', error: 'Not working', none: 'None' }[inst.state];
       return [
-        link
-          ? { type: 'notice', tone: 'ok', text: `Your account is linked to @${link.username} on track.serika.moe. Episodes you finish move your list along.` }
-          : { type: 'notice', tone: 'info', text: 'Link your account: on track.serika.moe go to Settings → API, create a key with the write scope, and paste it below.' },
-        link
-          ? { type: 'actions', buttons: [{ action: 'unlink', label: 'Unlink my account', tone: 'danger', confirm: 'Stop syncing your watching to track.serika.moe?' }] }
-          : {
-              type: 'form',
-              id: 'link',
-              title: 'Link your account',
-              fields: [{ name: 'key', label: 'API key', type: 'password', placeholder: 'st_…', required: true, hint: 'Stored in this SerikaMoe’s database. Only you can unlink it here; delete the key on track.serika.moe to revoke it anywhere.' }],
-              submitLabel: 'Link',
-              action: 'link',
-            },
-        { type: 'stats', items: [{ label: 'Linked accounts', value: links.length }, { label: 'Synced', value: entries.filter((e) => e.tone === 'ok').length, hint: 'recently' }] },
+        ...top,
+        {
+          type: 'stats',
+          items: [
+            { label: 'Instance key', value: instanceLabel, hint: inst.username ? `@${inst.username}` : undefined },
+            { label: 'Own keys linked', value: links.length },
+            { label: 'Synced', value: entries.filter((e) => e.tone === 'ok').length, hint: 'recently' },
+          ],
+        },
         {
           type: 'table',
           title: 'Recent syncs',
@@ -137,6 +214,9 @@ export function activate(api) {
         const me = await call(key, 'GET', '/me');
         const username = me?.username ?? me?.user?.username;
         if (!username) return { ok: false, tone: 'error', message: 'track.serika.moe didn’t accept the key' };
+        if (Array.isArray(me?.scopes) && !me.scopes.includes('write')) {
+          return { ok: false, tone: 'error', message: 'That key can only read. Make one with the write scope on track.serika.moe.' };
+        }
         await api.storage.set(`link:${ctx.user.id}`, { key, username, linkedAt: new Date().toISOString() });
         return { message: `Linked to @${username}.`, tone: 'ok' };
       },

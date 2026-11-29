@@ -5,7 +5,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-function fakeApi(id, settings = {}) {
+function fakeApi(id, settings = {}, extra = {}) {
   const manifest = JSON.parse(readFileSync(new URL(`../plugins/${id}/plugin.json`, import.meta.url)));
   const defaults = Object.fromEntries((manifest.settings ?? []).map((f) => [f.name, f.default ?? (f.type === 'toggle' ? false : '')]));
   const kv = new Map();
@@ -34,6 +34,7 @@ function fakeApi(id, settings = {}) {
       getEpisodes: async () => [{ id: 'e1' }, { id: 'e2' }],
       getEpisode: async (eid) => ({ id: eid, titleId: 't1', season: 1, number: Number(eid.slice(1)), name: null, external: { anilistId: 1, malId: 2, serikaTrackId: null, episode: Number(eid.slice(1)) } }),
     },
+    ...extra,
   };
   const emit = async (event, payload) => {
     for (const h of handlers[event] ?? []) await h(payload);
@@ -159,6 +160,86 @@ describe('serikatrack-sync', () => {
     await mod.activate(f.api);
     await f.emit('playback.progress', { userId: 'u1', profileId: 'u1', episodeId: 'e3', completed: true });
     assert.equal(calls.filter((c) => c.init.method === 'PUT').length, 0);
+  });
+
+  const withInstanceKey = (key, settings = {}) =>
+    fakeApi('serikatrack-sync', settings, { serikaTrack: { key: () => key, ownerUserId: async () => 'u1' } });
+  const trackApi = (scopes) => (url, init) => {
+    if (url.endsWith('/me')) return { json: { username: 'serika', scopes } };
+    if (url.includes('/anime/lookup')) return { json: { id: 77, episodes: 12 } };
+    if (url.endsWith('/me/list/77') && (init.method ?? 'GET') === 'GET') return { status: 404 };
+    return { json: {} };
+  };
+  const sectionTypes = (s) => s.map((x) => x.type);
+
+  it('uses the instance key for the owner, with no key form', async () => {
+    f = withInstanceKey('st_instance_key_123');
+    mockFetch(trackApi(['read', 'write']));
+    await mod.activate(f.api);
+    const page = await f.pages.sync.render({ user });
+    assert.match(page[0].text, /Using this instance’s SerikaTrack key \(@serika\)/);
+    assert.equal(page.find((s) => s.type === 'form').title, 'Use my own key instead');
+    assert.equal(f.pages.sync.title, 'SerikaTrack Sync');
+
+    calls.length = 0;
+    await f.emit('playback.progress', { userId: 'u1', profileId: 'u1', episodeId: 'e1', completed: true });
+    const put = calls.find((c) => c.init.method === 'PUT');
+    assert.equal(put.init.headers.Authorization, 'Bearer st_instance_key_123');
+
+    // Another admin isn't synced to the owner's list unless the setting says so.
+    calls.length = 0;
+    await f.emit('playback.progress', { userId: 'u2', profileId: 'u2', episodeId: 'e1', completed: true });
+    assert.equal(calls.filter((c) => c.init.method === 'PUT').length, 0);
+    const other = await f.pages.sync.render({ user: { id: 'u2', username: 'mod', role: 'admin' } });
+    assert.match(other[0].text, /only syncs the owner’s watching/);
+    assert.equal(other.find((s) => s.type === 'form').title, 'Link your account');
+  });
+
+  it('syncs everyone on the instance key when set to', async () => {
+    f = withInstanceKey('st_instance_key_123', { instanceKeyFor: 'everyone' });
+    mockFetch(trackApi(['read', 'write']));
+    await mod.activate(f.api);
+    await f.emit('playback.progress', { userId: 'u2', profileId: 'u2', episodeId: 'e1', completed: true });
+    assert.ok(calls.find((c) => c.init.method === 'PUT'));
+  });
+
+  it('asks for a key when the instance key can only read, and says why', async () => {
+    f = withInstanceKey('st_instance_key_123');
+    mockFetch(trackApi(['read']));
+    await mod.activate(f.api);
+    const page = await f.pages.sync.render({ user });
+    assert.equal(page[0].tone, 'warn');
+    assert.match(page[0].text, /can only read/);
+    assert.ok(sectionTypes(page).includes('form'));
+    calls.length = 0;
+    await f.emit('playback.progress', { userId: 'u1', profileId: 'u1', episodeId: 'e1', completed: true });
+    assert.equal(calls.filter((c) => c.init.method === 'PUT').length, 0);
+  });
+
+  it('asks for a key when the instance has none, and prefers a linked key', async () => {
+    f = withInstanceKey(null);
+    mockFetch(trackApi(['read', 'write']));
+    await mod.activate(f.api);
+    const page = await f.pages.sync.render({ user });
+    assert.match(page[0].text, /No SerikaTrack key is set up/);
+    assert.ok(sectionTypes(page).includes('form'));
+
+    const g = withInstanceKey('st_instance_key_123');
+    await g.api.storage.set('link:u1', { key: 'st_abcdefghijklmnop', username: 'luna' });
+    await mod.activate(g.api);
+    const linked = await g.pages.sync.render({ user });
+    assert.match(linked[0].text, /your own key, linked to @luna/);
+    calls.length = 0;
+    await g.emit('playback.progress', { userId: 'u1', profileId: 'u1', episodeId: 'e5', completed: true });
+    assert.equal(calls.find((c) => c.init.method === 'PUT').init.headers.Authorization, 'Bearer st_abcdefghijklmnop');
+  });
+
+  it('refuses a read-only key when linking', async () => {
+    mockFetch(trackApi(['read']));
+    await mod.activate(f.api);
+    const r = await f.pages.sync.actions.link({ key: 'st_abcdefghijklmnop' }, { user });
+    assert.equal(r.ok, false);
+    assert.match(r.message, /only read/);
   });
 });
 
