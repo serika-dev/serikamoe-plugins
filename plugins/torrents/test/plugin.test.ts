@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,18 +21,18 @@ describe('trackers and magnets', () => {
     expect(mergeTrackers(['a'], ['b', 'a'])).toEqual(['a', 'b']);
   });
   it('parses magnets, hex and base32', () => {
-    const hex = 'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny&tr=udp%3A%2F%2Fexplodie.org%3A6969';
-    expect(parseMagnet(hex)).toEqual({ infoHash: 'dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c', name: 'Big Buck Bunny', trackers: ['udp://explodie.org:6969'] });
+    const hex = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Home+Video&tr=http%3A%2F%2Ftracker.example.lan%3A6969%2Fannounce';
+    expect(parseMagnet(hex)).toEqual({ infoHash: '0123456789abcdef0123456789abcdef01234567', name: 'Home Video', trackers: ['http://tracker.example.lan:6969/announce'] });
     const base32 = (hex: string) => {
       const bits = [...Buffer.from(hex, 'hex')].map((b) => b.toString(2).padStart(8, '0')).join('');
       return bits.match(/.{5}/g)!.map((b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[parseInt(b, 2)]).join('');
     };
-    expect(parseMagnet(`magnet:?xt=urn:btih:${base32('dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c')}`).infoHash).toBe('dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c');
+    expect(parseMagnet(`magnet:?xt=urn:btih:${base32('0123456789abcdef0123456789abcdef01234567')}`).infoHash).toBe('0123456789abcdef0123456789abcdef01234567');
     expect(() => parseMagnet('https://example.org')).toThrow(/magnet/);
     expect(() => parseMagnet('magnet:?dn=x')).toThrow(/info hash/);
   });
   it('appends missing trackers to a magnet', () => {
-    const m = 'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&tr=udp%3A%2F%2Fa.org%3A1';
+    const m = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=udp%3A%2F%2Fa.org%3A1';
     expect(magnetWithTrackers(m, ['udp://a.org:1', 'udp://b.org:2'])).toBe(`${m}&tr=udp%3A%2F%2Fb.org%3A2`);
   });
 });
@@ -54,6 +54,8 @@ function fakeApi(settings: Record<string, unknown>) {
   const root = mkdtempSync(path.join(tmpdir(), 'torrents-plugin-'));
   const store = new Map<string, unknown>();
   const imports: Array<{ titleId: string; folder: string; season?: number }> = [];
+  const episodes: Array<{ id: string; season: number; number: number; name: string | null; status: string | null }> = [];
+  const encodes: Array<{ episodeId: string; file: string }> = [];
   const api = {
     apiVersion: 1,
     serikamoeVersion: '1.0.141',
@@ -64,7 +66,7 @@ function fakeApi(settings: Record<string, unknown>) {
     registerAdminPage() {},
     schedule() {},
     log() {},
-    settings: { get: () => ({ downloadFolder: 'Downloads', trackers: 'udp://tracker.example:1337/announce', trackerListUrl: '', autoImport: true, maxActive: 3, maxDownloadKiB: 0, maxUploadKiB: 0, seedMinutes: 0, listenPort: 51413, aria2Path: FAKE, ...settings }), onChange() {} },
+    settings: { get: () => ({ downloadFolder: 'Downloads', trackers: 'http://tracker.example.lan:6969/announce', allowedHosts: '', autoImport: true, maxActive: 3, maxDownloadKiB: 0, maxUploadKiB: 0, seedMinutes: 0, listenPort: 51413, aria2Path: FAKE, ...settings }), onChange() {} },
     storage: {
       async get(k: string) {
         return structuredClone(store.get(k));
@@ -87,12 +89,13 @@ function fakeApi(settings: Record<string, unknown>) {
         return null;
       },
       async getEpisodes() {
-        return [];
+        return structuredClone(episodes);
       },
       async createTitle() {
         return 'x';
       },
-      async queueEncode() {
+      async queueEncode(episodeId: string, file: string) {
+        encodes.push({ episodeId, file });
         return 'm';
       },
       async importFolder(titleId: string, folder: string, opts?: { season?: number }) {
@@ -102,7 +105,7 @@ function fakeApi(settings: Record<string, unknown>) {
       },
     },
   } as unknown as PluginApi;
-  return { api, imports, root };
+  return { api, imports, root, episodes, encodes };
 }
 
 let engine: Engine | null = null;
@@ -126,7 +129,7 @@ describe('download engine', () => {
     engine = new Engine(api);
     await engine.start();
     expect(engine.aria2Info).toEqual({ ok: false, error: '/nonexistent/aria2c was not found' });
-    await expect(engine.add({ magnet: 'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c' })).rejects.toThrow(/aria2 isn’t installed/);
+    await expect(engine.add({ magnet: 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567' })).rejects.toThrow(/aria2 isn’t installed/);
   });
 
   it('downloads a magnet with the user’s trackers and imports it into the title', async () => {
@@ -134,9 +137,9 @@ describe('download engine', () => {
     engine = new Engine(api);
     await engine.start();
     expect(engine.aria2Info.ok).toBe(true);
-    const d = await engine.add({ magnet: 'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Fake+Show', titleId: 't1', season: 1 });
+    const d = await engine.add({ magnet: 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Fake+Show', titleId: 't1', season: 1 });
     expect(d).toMatchObject({ name: 'Fake Show', source: 'magnet', phase: 'metadata', importState: 'waiting' });
-    expect(await engine.trackers()).toEqual(['udp://tracker.example:1337/announce']);
+    expect(await engine.trackers()).toEqual(['http://tracker.example.lan:6969/announce']);
 
     const running = await pollUntil(engine, d.id, (x) => x.phase === 'downloading' && x.done > 0);
     expect(running.peers).toBe(5);
@@ -147,7 +150,7 @@ describe('download engine', () => {
     expect(imports).toEqual([{ titleId: 't1', folder: d.dir, season: 1 }]);
     expect(existsSync(path.join(d.dir, 'Fake Show', 'Fake Show - 01.mkv'))).toBe(true);
 
-    await expect(engine.add({ magnet: 'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c' })).rejects.toThrow(/already in the list/);
+    await expect(engine.add({ magnet: 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567' })).rejects.toThrow(/already in the list/);
   });
 
   it('pauses, resumes and removes with files', async () => {
@@ -178,5 +181,35 @@ describe('download engine', () => {
     expect(again.gid).toBeTruthy();
     expect(['metadata', 'starting']).toContain(again.phase);
     await pollUntil(engine, d.id, (x) => x.phase === 'complete');
+  });
+
+  it('sends a subscription download to its episode, waiting until the episode exists', async () => {
+    const { api, episodes, encodes } = fakeApi({});
+    engine = new Engine(api);
+    await engine.start();
+    const d = await engine.add({ magnet: 'magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=Fake+Show', titleId: 't1', season: 1, episodeNumber: 2, subscriptionId: 's1', label: 'S01E02' });
+    const finished = await pollUntil(engine, d.id, (x) => x.phase === 'complete');
+    expect(finished).toMatchObject({ importState: 'waiting', importMessage: 'Waiting for S01E02 to be added to the title' });
+    expect(encodes).toEqual([]);
+
+    episodes.push({ id: 'e2', season: 1, number: 2, name: null, status: null });
+    await engine.retryWaitingImports();
+    expect((await engine.get(d.id))?.importState).toBe('done');
+    expect(encodes).toHaveLength(1);
+    expect(encodes[0].episodeId).toBe('e2');
+    expect(encodes[0].file).toMatch(/\.mkv$/);
+  });
+});
+
+describe('no built-in trackers', () => {
+  it('ships no tracker defaults and ignores 1.0.0’s saved default list', async () => {
+    const manifest = JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plugin.json'), 'utf8'));
+    expect(manifest.settings.find((s: { name: string }) => s.name === 'trackers').default).toBe('');
+    expect(manifest.settings.find((s: { name: string }) => s.name === 'trackerListUrl')).toBeUndefined();
+
+    // The hash in engine.ts is of the old list; any other list the user typed is kept.
+    const { api } = fakeApi({ trackers: 'http://tracker.example.lan:6969/announce\nudp://seedbox.example.lan:6969/announce' });
+    const e = new Engine(api);
+    expect(await e.trackers()).toEqual(['http://tracker.example.lan:6969/announce', 'udp://seedbox.example.lan:6969/announce']);
   });
 });

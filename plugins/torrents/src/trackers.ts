@@ -55,14 +55,3 @@ export function magnetWithTrackers(uri: string, trackers: string[]): string {
   const extra = trackers.filter((t) => !have.has(t)).map((t) => `tr=${encodeURIComponent(t)}`);
   return extra.length ? `${uri.trim()}&${extra.join('&')}` : uri.trim();
 }
-
-/** Downloads a tracker list (text, max 1 MB). */
-export async function fetchTrackerList(url: string): Promise<string[]> {
-  const u = new URL(url);
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Tracker list URLs must be http(s)');
-  const res = await fetch(u, { signal: AbortSignal.timeout(20_000), headers: { 'User-Agent': 'SerikaMoe-Torrents' } });
-  if (!res.ok) throw new Error(`Tracker list answered ${res.status}`);
-  const text = await res.text();
-  if (text.length > 1024 * 1024) throw new Error('Tracker list is too large');
-  return parseTrackerList(text);
-}

@@ -1,12 +1,16 @@
 /**
- * Torrent downloads for SerikaMoe. Adds Admin → Plugins → Downloads, two API routes
- * (/api/plugins/torrents/downloads), and imports finished downloads into a title so the
- * encoder picks them up.
+ * Private tracker downloads for SerikaMoe: download from your own private or local tracker,
+ * seedbox or home server with aria2, follow its feeds to grab new episodes automatically, and
+ * hand finished downloads to the encoder. Ships no trackers, sources, indexers or search.
+ * Adds Admin → Plugins → Downloads and Subscriptions, and /api/plugins/torrents/downloads.
  */
-import { downloadRoot, Engine, type Download, type Settings } from './engine';
+import { ARIA2_MISSING, downloadRoot, Engine, type Download, type Settings } from './engine';
 import type { PageSection, PluginApi, Tone } from './serikamoe';
+import { registerSubscriptionsPage } from './subscriptions-page';
+import { Subscriptions } from './subscriptions';
 
 let engine: Engine | null = null;
+
 
 const PHASE: Record<Download['phase'], { label: string; tone: Tone }> = {
   starting: { label: 'Starting', tone: 'info' },
@@ -33,8 +37,13 @@ export async function activate(api: PluginApi): Promise<void> {
   // aria2 can take a moment; activate() must return quickly.
   void e.start().catch((err) => api.log('Failed to start:', err));
 
+  const subs = new Subscriptions(api, e);
   api.schedule(2000, () => e.poll());
-  api.schedule(6 * 3600_000, () => e.refreshTrackerList());
+  // Feeds are checked on each subscription's own interval; this only looks for due ones.
+  api.schedule(60_000, async () => {
+    await subs.tick();
+    await e.retryWaitingImports();
+  });
 
   let last = JSON.stringify(api.settings.get());
   api.settings.onChange(async (s) => {
@@ -48,25 +57,18 @@ export async function activate(api: PluginApi): Promise<void> {
     } else {
       await e.applyLimits();
     }
-    if (prev.trackerListUrl !== next.trackerListUrl) await e.refreshTrackerList(true);
   });
 
   api.registerAdminPage({
     id: 'downloads',
     title: 'Downloads',
     icon: 'download',
-    description: 'Torrent and magnet downloads. Finished downloads can go straight into a title.',
+    description: 'Downloads from your own trackers. Finished downloads can go straight into a title.',
     refreshMs: 2000,
     async render() {
       const [downloads, titles, trackers] = await Promise.all([e.list(), api.library.listTitles(), e.trackers()]);
       const sections: PageSection[] = [];
-      if (!e.aria2Info.ok) {
-        sections.push({
-          type: 'notice',
-          tone: 'warn',
-          text: `aria2 isn’t installed on this server (${e.aria2Info.error}). Install it and restart the plugin: on Debian or Ubuntu run “sudo apt install aria2”; in Docker add “RUN apt-get update && apt-get install -y aria2” to an image based on SerikaMoe’s; on macOS “brew install aria2”. Or set the aria2c program in the plugin’s settings.`,
-        });
-      }
+      if (!e.aria2Info.ok) sections.push({ type: 'notice', tone: 'warn', text: ARIA2_MISSING(e.aria2Info.error) });
       const active = downloads.filter((d) => ['starting', 'metadata', 'downloading'].includes(d.phase));
       sections.push({
         type: 'stats',
@@ -74,7 +76,7 @@ export async function activate(api: PluginApi): Promise<void> {
           { label: 'Downloading', value: active.length },
           { label: 'Speed', value: `${(downloads.reduce((s, d) => s + (d.down || 0), 0) / 1024 / 1024).toFixed(1)} MB/s` },
           { label: 'Finished', value: downloads.filter((d) => d.phase === 'complete' || d.phase === 'seeding').length },
-          { label: 'Trackers', value: trackers.length, hint: 'From the plugin settings' },
+          { label: 'Your trackers', value: trackers.length, hint: 'From the plugin settings; none are built in' },
         ],
       });
       sections.push({
@@ -87,7 +89,7 @@ export async function activate(api: PluginApi): Promise<void> {
         fields: [
           { name: 'magnet', label: 'Magnet link', type: 'textarea', placeholder: 'magnet:?xt=urn:btih:…' },
           { name: 'torrentFile', label: 'Or a .torrent file', type: 'file', accept: '.torrent' },
-          { name: 'torrentUrl', label: 'Or a .torrent URL', type: 'url', placeholder: 'https://…/file.torrent' },
+          { name: 'torrentUrl', label: 'Or a .torrent URL', type: 'url', placeholder: 'https://tracker.example.lan/download/123.torrent' },
           {
             name: 'titleId',
             label: 'When it’s done, add it to',
@@ -102,7 +104,7 @@ export async function activate(api: PluginApi): Promise<void> {
       sections.push({
         type: 'table',
         title: 'Downloads',
-        empty: 'Nothing downloading. Add a magnet link or a .torrent above.',
+        empty: 'Nothing downloading. Add a magnet link or a .torrent above, or follow your tracker’s feed under Subscriptions.',
         columns: [
           { key: 'name', label: 'Name' },
           { key: 'status', label: 'Status', kind: 'status' },
@@ -120,7 +122,7 @@ export async function activate(api: PluginApi): Promise<void> {
             id: d.id,
             tone: PHASE[d.phase].tone,
             cells: {
-              name: d.name,
+              name: d.label ? `${d.name} (${d.label})` : d.name,
               status: d.phase === 'error' && d.error ? `Error: ${d.error}` : PHASE[d.phase].label,
               progress: d.total ? Math.min(100, (d.done / d.total) * 100) : 0,
               size: d.total || null,
@@ -142,7 +144,7 @@ export async function activate(api: PluginApi): Promise<void> {
       sections.push({
         type: 'text',
         title: 'Use responsibly',
-        body: 'You are responsible for what you download. Only download content you have the right to, and respect copyright and the laws where you live.',
+        body: 'This plugin is for your own private or local tracker, seedbox or home server. It comes with no trackers, sources, indexers or search: it only downloads what you point it at.\n\nYou are responsible for what you download. Only download content you have the right to, and respect copyright and the laws where you live.',
       });
       return sections;
     },
@@ -179,6 +181,8 @@ export async function activate(api: PluginApi): Promise<void> {
       },
     },
   });
+
+  registerSubscriptionsPage(api, e, subs);
 
   // For scripts and automations (admins only).
   api.registerRoute('GET', '/downloads', async () => ({ downloads: await e.list() }));

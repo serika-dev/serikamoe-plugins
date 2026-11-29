@@ -160,17 +160,28 @@
     },
     {
       "id": "torrents",
-      "name": "Torrent downloads",
-      "description": "Download torrents and magnet links with aria2, with your own trackers, and hand finished episodes to the encoder.",
+      "name": "Private Tracker Downloads",
+      "description": "Download from your own private or local tracker, seedbox or home server with aria2, follow its RSS or Torznab feeds to grab new episodes automatically, and hand them to the encoder. Comes with no trackers, sources or search.",
       "author": "Serika.dev",
       "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/torrents",
       "license": "Serika Self-Hostable License 1.0",
       "tags": [
         "downloads",
-        "torrents",
+        "private-tracker",
+        "rss",
         "automation"
       ],
       "versions": [
+        {
+          "version": "1.1.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/torrents-v1.1.0/torrents-1.1.0.zip",
+          "sha256": "9bf446784a8bd54959606a56492bcc0f59ad48a653134c76f84ef579d778a188",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "- Now **Private Tracker Downloads**: made for your own private or local tracker, seedbox\n  or home server.\n- **No trackers are built in any more.** The public tracker defaults and the public\n  tracker list setting are gone; add your own tracker's announce URL if you want one.\n  If you kept 1.0.0's default list, it's ignored; trackers you entered yourself stay.\n- **Subscriptions**: follow an RSS, Atom or Torznab feed from your tracker and download new\n  episodes automatically. Filters for release group, name, resolution, excluded words,\n  size and a pattern; episode numbers read from the release name, with an offset; v2\n  re-releases can replace v1; only new releases or the whole feed; per-subscription check\n  interval, pause and resume.\n- **Test** a feed (also before saving) to see what would download and why the rest is\n  skipped, and a **history** of the last 100 events per subscription.\n- Subscription downloads go straight to their episode and are encoded. A new episode that\n  isn't in the title yet is added as soon as it is.\n- Feeds and `.torrent` files are fetched only from your feed's host and the new **Allowed\n  hosts** setting, with redirects checked, size limits and timeouts.",
+          "publishedAt": "2026-11-29",
+          "size": 92438
+        },
         {
           "version": "1.0.0",
           "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/torrents-v1.0.0/torrents-1.0.0.zip",

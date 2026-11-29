@@ -5,13 +5,13 @@
  * into the chosen title. On start, unfinished downloads are handed to aria2 again and pick
  * up from the partial files on disk.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Aria2, aria2Version } from './aria2';
 import type { PluginApi } from './serikamoe';
 import { readTorrent } from './torrent-file';
-import { fetchTrackerList, magnetWithTrackers, mergeTrackers, parseMagnet, parseTrackerList } from './trackers';
+import { magnetWithTrackers, parseMagnet, parseTrackerList } from './trackers';
 
 export type Phase = 'starting' | 'metadata' | 'downloading' | 'paused' | 'seeding' | 'complete' | 'error';
 export type ImportState = 'none' | 'waiting' | 'done' | 'failed';
@@ -36,6 +36,10 @@ export interface Download {
   season: number | null;
   importState: ImportState;
   importMessage: string | null;
+  /** Set for downloads a feed subscription started: the episode it's for. */
+  subscriptionId?: string | null;
+  episodeNumber?: number | null;
+  label?: string | null;
   createdAt: string;
   completedAt: string | null;
 }
@@ -43,7 +47,7 @@ export interface Download {
 export interface Settings {
   downloadFolder: string;
   trackers: string;
-  trackerListUrl: string;
+  allowedHosts: string;
   autoImport: boolean;
   maxActive: number | '';
   maxDownloadKiB: number | '';
@@ -54,11 +58,32 @@ export interface Settings {
 }
 
 const KEY = 'dl:';
-const LIST_KEY = 'trackerlist';
+/** SHA-256 of 1.0.0's default tracker list, so it's recognised (and not used) if it was saved unchanged. */
+const OLD_DEFAULT_TRACKERS_SHA256 = 'dbf31655e93541414f7bce2b534694df06de15d3e327288d0d6675f4a428c777';
 const MAX_TORRENT_BYTES = 10 * 1024 * 1024;
 const ACTIVE: Phase[] = ['starting', 'metadata', 'downloading', 'seeding'];
+const VIDEO = /\.(mkv|mp4|m4v|avi|webm|mov|ts|m2ts|wmv|flv)$/i;
+
+/** Video files in a download, biggest first (the episode, not a sample or extra). */
+export async function videoFiles(dir: string): Promise<string[]> {
+  const out: Array<{ file: string; size: number }> = [];
+  const walk = async (d: string, depth: number) => {
+    const items = await fs.readdir(d, { withFileTypes: true }).catch(() => []);
+    for (const it of items) {
+      const full = path.join(d, it.name);
+      if (it.isDirectory() && depth < 4) await walk(full, depth + 1);
+      else if (it.isFile() && VIDEO.test(it.name) && !/\bsample\b/i.test(it.name)) out.push({ file: full, size: (await fs.stat(full)).size });
+    }
+  };
+  await walk(dir, 0);
+  return out.sort((a, b) => b.size - a.size).map((f) => f.file);
+}
 
 const n = (v: number | '' | undefined, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+
+/** What the admin pages say when aria2c can't be started. */
+export const ARIA2_MISSING = (error: string) =>
+  `aria2 isn’t installed on this server (${error}). Install it and restart the plugin: on Debian or Ubuntu run “sudo apt install aria2”; in Docker add “RUN apt-get update && apt-get install -y aria2” to an image based on SerikaMoe’s; on macOS “brew install aria2”. Or set the aria2c program in the plugin’s settings.`;
 
 export function downloadRoot(api: PluginApi, s: Settings): string {
   const folder = (s.downloadFolder || 'Downloads').trim();
@@ -87,7 +112,6 @@ export class Engine {
       return;
     }
     this.aria2 = new Aria2({ binary: s.aria2Path || 'aria2c', dir: downloadRoot(this.api, s), listenPort: n(s.listenPort, 51413) });
-    void this.refreshTrackerList();
     const pending = (await this.list()).filter((d) => ACTIVE.includes(d.phase) || d.phase === 'paused');
     if (!pending.length) return;
     await this.applyLimits();
@@ -121,25 +145,13 @@ export class Engine {
     return this.aria2;
   }
 
+  /**
+   * The user's own trackers from the settings. None are built in; 1.0.0 shipped a default
+   * list of public trackers, which is ignored if it was saved unchanged.
+   */
   async trackers(): Promise<string[]> {
-    const s = this.settings();
-    const fromList = (await this.api.storage.get<{ at: string; trackers: string[] }>(LIST_KEY))?.trackers ?? [];
-    return mergeTrackers(parseTrackerList(s.trackers), s.trackerListUrl ? fromList : []);
-  }
-
-  /** Fetches the public tracker list (if one is set) at most every 6 hours. */
-  async refreshTrackerList(force = false): Promise<void> {
-    const url = this.settings().trackerListUrl?.trim();
-    if (!url) return;
-    const cached = await this.api.storage.get<{ at: string; url: string; trackers: string[] }>(LIST_KEY);
-    if (!force && cached && cached.url === url && Date.now() - Date.parse(cached.at) < 6 * 3600_000) return;
-    try {
-      const trackers = await fetchTrackerList(url);
-      await this.api.storage.set(LIST_KEY, { at: new Date().toISOString(), url, trackers });
-      this.api.log(`Loaded ${trackers.length} trackers from ${url}`);
-    } catch (e) {
-      this.api.log('Couldn’t load the tracker list:', (e as Error).message);
-    }
+    const list = parseTrackerList(this.settings().trackers);
+    return createHash('sha256').update(list.join('\n')).digest('hex') === OLD_DEFAULT_TRACKERS_SHA256 ? [] : list;
   }
 
   async applyLimits(): Promise<void> {
@@ -182,7 +194,16 @@ export class Engine {
   }
 
   /** Adds a download from a magnet link, a .torrent file (base64) or a .torrent URL. */
-  async add(input: { magnet?: string; torrentBase64?: string; torrentUrl?: string; titleId?: string | null; season?: number | null }): Promise<Download> {
+  async add(input: {
+    magnet?: string;
+    torrentBase64?: string;
+    torrentUrl?: string;
+    titleId?: string | null;
+    season?: number | null;
+    episodeNumber?: number | null;
+    subscriptionId?: string | null;
+    label?: string | null;
+  }): Promise<Download> {
     this.requireAria2();
     const id = randomUUID();
     const s = this.settings();
@@ -202,6 +223,9 @@ export class Engine {
       season: input.season ?? null,
       importState: input.titleId ? 'waiting' : 'none',
       importMessage: null,
+      subscriptionId: input.subscriptionId ?? null,
+      episodeNumber: input.episodeNumber ?? null,
+      label: input.label ?? null,
       createdAt: new Date().toISOString(),
       completedAt: null,
     };
@@ -285,6 +309,7 @@ export class Engine {
     if (!d) throw new Error('Download not found');
     const target = titleId || d.titleId;
     if (!target) throw new Error('Choose a title to import into');
+    if (d.episodeNumber != null && !titleId) return this.importEpisode(d, target);
     try {
       const r = await this.api.library.importFolder(target, d.dir, { season: season ?? d.season ?? undefined });
       const message = r.queued.length
@@ -295,6 +320,42 @@ export class Engine {
     } catch (e) {
       await this.save({ ...d, titleId: target, importState: 'failed', importMessage: (e as Error).message });
       throw e;
+    }
+  }
+
+  /**
+   * A subscription download is for one episode: its biggest video file goes to that episode.
+   * When the episode isn't in the title yet (a new weekly one), it waits and is tried again.
+   */
+  private async importEpisode(d: Download, titleId: string): Promise<{ queued: number; unmatched: string[] }> {
+    const season = d.season ?? 1;
+    const label = d.label || `S${String(season).padStart(2, '0')}E${String(d.episodeNumber).padStart(2, '0')}`;
+    const ep = (await this.api.library.getEpisodes(titleId)).find((e) => e.season === season && e.number === d.episodeNumber);
+    if (!ep) {
+      await this.save({ ...d, importState: 'waiting', importMessage: `Waiting for ${label} to be added to the title` });
+      return { queued: 0, unmatched: [] };
+    }
+    const [file] = await videoFiles(d.dir);
+    if (!file) {
+      await this.save({ ...d, importState: 'failed', importMessage: 'No video file in the download' });
+      return { queued: 0, unmatched: [] };
+    }
+    try {
+      await this.api.library.queueEncode(ep.id, file);
+      await this.save({ ...d, importState: 'done', importMessage: `Queued ${label} for encoding` });
+      return { queued: 1, unmatched: [] };
+    } catch (e) {
+      await this.save({ ...d, importState: 'failed', importMessage: (e as Error).message });
+      throw e;
+    }
+  }
+
+  /** Tries again for finished subscription downloads whose episode didn't exist yet. */
+  async retryWaitingImports(): Promise<void> {
+    if (this.settings().autoImport === false) return;
+    for (const d of await this.list()) {
+      if (d.episodeNumber == null || !d.titleId || d.importState !== 'waiting' || !d.completedAt) continue;
+      await this.importEpisode(d, d.titleId).catch(() => {});
     }
   }
 
