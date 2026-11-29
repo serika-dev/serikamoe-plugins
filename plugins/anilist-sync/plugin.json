@@ -1,0 +1,33 @@
+{
+  "id": "anilist-sync",
+  "name": "AniList Sync",
+  "version": "1.0.0",
+  "description": "Keeps your AniList up to date: finish an episode in SerikaMoe and your progress on AniList moves along, the show goes to Watching, and it's marked completed after the last episode. Each admin links their own AniList account.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/anilist-sync",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    {
+      "name": "clientId",
+      "label": "AniList client id",
+      "type": "text",
+      "placeholder": "12345",
+      "hint": "Make one at anilist.co/settings/developer with the redirect URL https://anilist.co/api/v2/oauth/pin. The plugin's page then shows a link that gives each admin a token to paste."
+    },
+    {
+      "name": "profiles",
+      "label": "Whose watching counts",
+      "type": "select",
+      "default": "main",
+      "options": [
+        { "value": "main", "label": "Only the account's main profile" },
+        { "value": "all", "label": "Every profile of the account" }
+      ],
+      "hint": "Profiles share the account's AniList, so other household members' watching would show up on it."
+    },
+    { "name": "addToList", "label": "Add shows that aren't on the list yet", "type": "toggle", "default": true, "hint": "Off: only shows already on your AniList are updated." },
+    { "name": "markCompleted", "label": "Mark shows completed", "type": "toggle", "default": true, "hint": "After the last episode, set the show to Completed with today's date." }
+  ]
+}

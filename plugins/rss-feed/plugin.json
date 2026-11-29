@@ -1,0 +1,18 @@
+{
+  "id": "rss-feed",
+  "name": "New releases feed",
+  "version": "1.0.0",
+  "description": "A private RSS and JSON feed of what's new on your SerikaMoe: new titles, and new episodes grouped per title. Follow it in any feed reader, Home Assistant or a chat bot.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/rss-feed",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    { "name": "siteUrl", "label": "Your SerikaMoe address", "type": "url", "placeholder": "https://media.example.com", "hint": "Used for the links in the feed. Without it, the address the feed was requested on is used." },
+    { "name": "feedTitle", "label": "Feed name", "type": "text", "default": "New on SerikaMoe" },
+    { "name": "maxItems", "label": "Items in the feed", "type": "number", "default": 50, "hint": "Between 10 and 200." },
+    { "name": "titles", "label": "New titles", "type": "toggle", "default": true },
+    { "name": "episodes", "label": "New episodes", "type": "toggle", "default": true, "hint": "Episodes of the same title that become ready within an hour share one item." }
+  ]
+}

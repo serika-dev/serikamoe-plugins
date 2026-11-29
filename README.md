@@ -19,9 +19,14 @@ click. Downloads are checked against the SHA-256 in the index before they're ins
 
 | Plugin | What it does |
 | --- | --- |
+| [AniList Sync](plugins/anilist-sync) | Finish an episode and your [AniList](https://anilist.co) progress moves along (never back): the show goes to Watching, and it's marked completed after the last episode. Each admin links their own AniList; second cours land on the right entry. |
 | [Discord notifications](plugins/discord-notifications) | Posts to a Discord channel when a title is added, when new episodes are ready (batched per title), and optionally when an encode fails or someone joins. Test message and a log of what was sent under **Admin → Discord**. |
+| [New releases feed](plugins/rss-feed) | A private RSS and JSON feed of new titles and new episodes (grouped per title), for feed readers, Home Assistant or chat bots. The link carries a random code you can replace any time. |
+| [Push notifications](plugins/push-notifications) | New titles, new episodes (batched per title), failed encodes and new accounts as push notifications through [ntfy](https://ntfy.sh), [Gotify](https://gotify.net), Telegram or [Pushover](https://pushover.net), with quiet hours. |
 | [SerikaTrack Sync](plugins/serikatrack-sync) | Finish an episode and its entry on your [track.serika.moe](https://track.serika.moe) list moves along (never back), and the show is marked completed after its last episode. Uses the SerikaTrack key your instance already has when it can write, so there's nothing to enter; otherwise it asks for one. Admins can link their own key. Second cours map to the right entry. |
+| [Storage report](plugins/storage-report) | How full your disks are and what uses the space (encoded video per title, uploads, thumbnails, work files, the database), with a warning and an optional webhook alert before a disk fills up. Read-only: it never deletes anything. |
 | [Torrent downloads](plugins/torrents) | Downloads magnet links and `.torrent` files with [aria2](https://aria2.github.io/), using your own trackers, with a live progress table under **Admin → Downloads**. Pick a title and finished episodes are matched and encoded. It ships no sources or search: only what you give it is downloaded, and you're responsible for having the right to it. Needs `aria2c` on the server. |
+| [Watch stats](plugins/watch-stats) | Hours watched, top titles, episodes finished and watching streaks per profile, counted from the moment it's installed and kept on your server, plus a year in review every account can open for itself. |
 | [Webhooks](plugins/webhooks) | Sends SerikaMoe's events (titles, episodes ready or failing, library scans, new accounts, finished episodes) to your own URLs as JSON, signed with HMAC-SHA256, with retries and a delivery log. For Home Assistant, n8n or your own scripts. |
 
 > [!WARNING]

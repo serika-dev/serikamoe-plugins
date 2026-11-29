@@ -1,0 +1,18 @@
+{
+  "id": "storage-report",
+  "name": "Storage report",
+  "version": "1.0.0",
+  "description": "Shows how full your disks are and what's using the space: encoded video per title, uploads, thumbnails, work files and plugin data. Warns before a disk fills up, and can alert a webhook. It never deletes anything.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/storage-report",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    { "name": "intervalHours", "label": "Measure every (hours)", "type": "number", "default": 6, "hint": "Measuring a big media folder reads every file's size, so not too often. Between 1 and 168." },
+    { "name": "warnPercent", "label": "Warn when a disk is fuller than (%)", "type": "number", "default": 90 },
+    { "name": "warnGb", "label": "Or has less free than (GB)", "type": "number", "default": 20 },
+    { "name": "measureMedia", "label": "Measure the media folder too", "type": "toggle", "default": true, "hint": "Off for huge or slow network media folders: only free space is shown for them." },
+    { "name": "alertUrl", "label": "Alert webhook", "type": "url", "placeholder": "https://ntfy.sh/your-topic or any https URL", "hint": "Optional. When a disk crosses the warning line, a JSON POST goes here (at most once a day per disk)." }
+  ]
+}

@@ -3,6 +3,31 @@
   "homepage": "https://github.com/serika-dev/serikamoe-plugins",
   "plugins": [
     {
+      "id": "anilist-sync",
+      "name": "AniList Sync",
+      "description": "Keeps your AniList up to date: finish an episode in SerikaMoe and your progress on AniList moves along, the show goes to Watching, and it's marked completed after the last episode. Each admin links their own AniList account.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/anilist-sync",
+      "license": "MIT",
+      "tags": [
+        "sync",
+        "tracking",
+        "anilist"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/anilist-sync-v1.0.0/anilist-sync-1.0.0.zip",
+          "sha256": "00f05ccc2d857b71f763f4a02aaec4fcde889cff66447a5b4ae1f606b27bb084",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-29",
+          "size": 13203
+        }
+      ]
+    },
+    {
       "id": "discord-notifications",
       "name": "Discord notifications",
       "description": "Posts to a Discord channel when a title is added, when new episodes are ready to watch, and (if you like) when an encode fails or someone joins.",
@@ -23,6 +48,55 @@
           "changelog": "First release.",
           "publishedAt": "2026-11-28",
           "size": 11243
+        }
+      ]
+    },
+    {
+      "id": "push-notifications",
+      "name": "Push notifications",
+      "description": "Sends a push notification to your phone through ntfy, Gotify, Telegram or Pushover when a title is added, when new episodes are ready, and (if you like) when an encode fails or someone joins.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/push-notifications",
+      "license": "MIT",
+      "tags": [
+        "notifications",
+        "ntfy",
+        "telegram"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/push-notifications-v1.0.0/push-notifications-1.0.0.zip",
+          "sha256": "1446e30595415d6b849d1c4a129de888f8a54208fa73f184772cbe4620d3f0a6",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-29",
+          "size": 20136
+        }
+      ]
+    },
+    {
+      "id": "rss-feed",
+      "name": "New releases feed",
+      "description": "A private RSS and JSON feed of what's new on your SerikaMoe: new titles, and new episodes grouped per title. Follow it in any feed reader, Home Assistant or a chat bot.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/rss-feed",
+      "license": "MIT",
+      "tags": [
+        "feeds",
+        "automation"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/rss-feed-v1.0.0/rss-feed-1.0.0.zip",
+          "sha256": "6a12ed549cf4501d16221d954eb453e4ce1ece7955a6ca19bd3ff4d8ffd01fe7",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-29",
+          "size": 10917
         }
       ]
     },
@@ -61,6 +135,30 @@
       ]
     },
     {
+      "id": "storage-report",
+      "name": "Storage report",
+      "description": "Shows how full your disks are and what's using the space: encoded video per title, uploads, thumbnails, work files and plugin data. Warns before a disk fills up, and can alert a webhook. It never deletes anything.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/storage-report",
+      "license": "MIT",
+      "tags": [
+        "maintenance",
+        "storage"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/storage-report-v1.0.0/storage-report-1.0.0.zip",
+          "sha256": "6740ec601c626012f5721ff78ec63d54628728d83db184eaa627bc263688b86b",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-29",
+          "size": 15097
+        }
+      ]
+    },
+    {
       "id": "torrents",
       "name": "Torrent downloads",
       "description": "Download torrents and magnet links with aria2, with your own trackers, and hand finished episodes to the encoder.",
@@ -82,6 +180,30 @@
           "changelog": "- Download magnet links, `.torrent` files and `.torrent` URLs with aria2, from Admin →\n  Plugins → Downloads, with a live table of progress, speed, peers and time left.\n- Your own trackers (one per line) are added to every download, optionally with a public\n  tracker list that's refreshed every 6 hours.\n- Pick a title when adding a download: when it finishes, its files are matched to that\n  title's episodes and encoded.\n- Downloads resume after a restart. Download and upload limits, downloads at once, seeding\n  time and listen port are settings.",
           "publishedAt": "2026-11-29",
           "size": 48542
+        }
+      ]
+    },
+    {
+      "id": "watch-stats",
+      "name": "Watch stats",
+      "description": "Counts what your household watches from the moment it's installed: hours per day, top titles, episodes finished and watching streaks per profile, with a year in review for everyone at /api/plugins/watch-stats/wrapped.",
+      "author": "Serika.dev",
+      "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/watch-stats",
+      "license": "MIT",
+      "tags": [
+        "stats",
+        "profiles"
+      ],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "https://github.com/serika-dev/serikamoe-plugins/releases/download/watch-stats-v1.0.0/watch-stats-1.0.0.zip",
+          "sha256": "4c9c0d68433c591c74f95a11fa014f0340df25c0d4830c1dc3fc25f32794a1b6",
+          "minSerikaMoe": "1.0.141",
+          "apiVersion": 1,
+          "changelog": "First release.",
+          "publishedAt": "2026-11-29",
+          "size": 19145
         }
       ]
     },

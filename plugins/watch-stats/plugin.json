@@ -1,0 +1,15 @@
+{
+  "id": "watch-stats",
+  "name": "Watch stats",
+  "version": "1.0.0",
+  "description": "Counts what your household watches from the moment it's installed: hours per day, top titles, episodes finished and watching streaks per profile, with a year in review for everyone at /api/plugins/watch-stats/wrapped.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/watch-stats",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    { "name": "wrapped", "label": "Year in review for everyone", "type": "toggle", "default": true, "hint": "Lets every signed-in account open its own year in review. Nobody sees anyone else's." },
+    { "name": "siteUrl", "label": "Your SerikaMoe address", "type": "url", "placeholder": "https://media.example.com", "hint": "Optional. Used to show the full year-in-review link to copy." }
+  ]
+}

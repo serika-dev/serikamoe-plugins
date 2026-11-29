@@ -1,0 +1,52 @@
+{
+  "id": "push-notifications",
+  "name": "Push notifications",
+  "version": "1.0.0",
+  "description": "Sends a push notification to your phone through ntfy, Gotify, Telegram or Pushover when a title is added, when new episodes are ready, and (if you like) when an encode fails or someone joins.",
+  "author": "Serika.dev",
+  "homepage": "https://github.com/serika-dev/serikamoe-plugins/tree/main/plugins/push-notifications",
+  "main": "index.mjs",
+  "minSerikaMoe": "1.0.141",
+  "apiVersion": 1,
+  "settings": [
+    {
+      "name": "service",
+      "label": "Send through",
+      "type": "select",
+      "default": "ntfy",
+      "options": [
+        { "value": "ntfy", "label": "ntfy" },
+        { "value": "gotify", "label": "Gotify" },
+        { "value": "telegram", "label": "Telegram" },
+        { "value": "pushover", "label": "Pushover" }
+      ]
+    },
+    { "name": "ntfyServer", "label": "ntfy server", "type": "url", "default": "https://ntfy.sh", "hint": "ntfy only. Your own server, or ntfy.sh." },
+    { "name": "ntfyTopic", "label": "ntfy topic", "type": "text", "placeholder": "a-long-hard-to-guess-name", "hint": "ntfy only. Anyone who knows a topic on ntfy.sh can read it, so pick a long random name, or use an access token." },
+    { "name": "ntfyToken", "label": "ntfy access token", "type": "password", "hint": "ntfy only, optional. For protected topics (tk_…)." },
+    { "name": "gotifyServer", "label": "Gotify server", "type": "url", "placeholder": "https://gotify.example.com", "hint": "Gotify only." },
+    { "name": "gotifyToken", "label": "Gotify application token", "type": "password", "hint": "Gotify only. Apps → Create application → copy its token." },
+    { "name": "telegramToken", "label": "Telegram bot token", "type": "password", "placeholder": "123456789:AA…", "hint": "Telegram only. Make a bot with @BotFather and paste the token it gives you." },
+    { "name": "telegramChat", "label": "Telegram chat id", "type": "text", "placeholder": "123456789 or -100…", "hint": "Telegram only. Send your bot a message, then use Find my chat id on the plugin's page." },
+    { "name": "pushoverToken", "label": "Pushover application token", "type": "password", "hint": "Pushover only. Create an application at pushover.net." },
+    { "name": "pushoverUser", "label": "Pushover user or group key", "type": "password", "hint": "Pushover only." },
+    {
+      "name": "siteUrl",
+      "label": "Your SerikaMoe address",
+      "type": "url",
+      "placeholder": "https://media.example.com",
+      "hint": "Optional. Tapping a notification opens the title on this address."
+    },
+    { "name": "onTitle", "label": "New titles", "type": "toggle", "default": true },
+    { "name": "onEpisodes", "label": "New episodes ready to watch", "type": "toggle", "default": true, "hint": "Episodes of the same title that finish within a minute of each other go in one notification." },
+    { "name": "onFailed", "label": "Encodes that fail", "type": "toggle", "default": false },
+    { "name": "onUsers", "label": "New accounts", "type": "toggle", "default": false },
+    {
+      "name": "quiet",
+      "label": "Quiet hours",
+      "type": "text",
+      "placeholder": "23:00-08:00",
+      "hint": "Optional. Notifications in this window (server time) are sent silently where the service supports it."
+    }
+  ]
+}
